@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: students
+    description: Student record operations
+  - name: dashboard
+    description: Dashboard summary operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /students:
+    get:
+      operationId: listStudents
+      tags: [students]
+      summary: List students
+      parameters:
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [active, inactive, graduated]
+      responses:
+        "200":
+          description: Student list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Student"
+    post:
+      operationId: createStudent
+      tags: [students]
+      summary: Create a student record
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentInput"
+      responses:
+        "201":
+          description: Created student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+  /students/{id}:
+    get:
+      operationId: getStudent
+      tags: [students]
+      summary: Get a student
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: Student record
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Student not found
+    patch:
+      operationId: updateStudent
+      tags: [students]
+      summary: Update a student record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StudentUpdate"
+      responses:
+        "200":
+          description: Updated student
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Student"
+        "404":
+          description: Student not found
+    delete:
+      operationId: deleteStudent
+      tags: [students]
+      summary: Delete a student record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Student not found
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get student dashboard summary
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    Student:
+      type: object
+      required: [id, studentId, firstName, lastName, email, program, year, status, gpa, attendance, joinedAt]
+      properties:
+        id: { type: number }
+        studentId: { type: string }
+        firstName: { type: string }
+        lastName: { type: string }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        program: { type: string }
+        year: { type: number, minimum: 1, maximum: 6 }
+        status: { type: string, enum: [active, inactive, graduated] }
+        gpa: { type: number, minimum: 0, maximum: 4 }
+        attendance: { type: number, minimum: 0, maximum: 100 }
+        joinedAt: { type: string }
+        avatarColor: { type: string }
+    StudentInput:
+      type: object
+      required: [studentId, firstName, lastName, email, program, year, status, gpa, attendance, joinedAt]
+      properties:
+        studentId: { type: string, minLength: 1 }
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        email: { type: string }
+        phone: { type: string }
+        program: { type: string, minLength: 1 }
+        year: { type: number, minimum: 1, maximum: 6 }
+        status: { type: string, enum: [active, inactive, graduated] }
+        gpa: { type: number, minimum: 0, maximum: 4 }
+        attendance: { type: number, minimum: 0, maximum: 100 }
+        joinedAt: { type: string }
+        avatarColor: { type: string, minLength: 1 }
+    StudentUpdate:
+      type: object
+      properties:
+        studentId: { type: string, minLength: 1 }
+        firstName: { type: string, minLength: 1 }
+        lastName: { type: string, minLength: 1 }
+        email: { type: string }
+        phone: { type: string }
+        program: { type: string, minLength: 1 }
+        year: { type: number, minimum: 1, maximum: 6 }
+        status: { type: string, enum: [active, inactive, graduated] }
+        gpa: { type: number, minimum: 0, maximum: 4 }
+        attendance: { type: number, minimum: 0, maximum: 100 }
+        joinedAt: { type: string }
+        avatarColor: { type: string, minLength: 1 }
+    DashboardSummary:
+      type: object
+      required: [totalStudents, activeStudents, graduatedStudents, averageGpa, averageAttendance, programBreakdown, recentStudents]
+      properties:
+        totalStudents: { type: number }
+        activeStudents: { type: number }
+        graduatedStudents: { type: number }
+        averageGpa: { type: number }
+        averageAttendance: { type: number }
+        programBreakdown:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProgramCount"
+        recentStudents:
+          type: array
+          items:
+            $ref: "#/components/schemas/Student"
+    ProgramCount:
+      type: object
+      required: [program, count]
+      properties:
+        program: { type: string }
+        count: { type: number }
+
